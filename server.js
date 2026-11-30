@@ -1,0 +1,16 @@
+require("dotenv").config();
+const express = require("express");
+const mongoose = require("mongoose");
+const path = require("path");
+const app = express();
+app.use(express.json({limit:"10kb"}));
+app.use(express.static(path.join(__dirname,"public")));
+const noteSchema = new mongoose.Schema({text:{type:String,required:true,trim:true,maxlength:500}},{timestamps:true});
+const Note = mongoose.model("Note",noteSchema);
+app.get("/api/notes",async(req,res,next)=>{try{res.json(await Note.find().sort({createdAt:-1}));}catch(e){next(e);}});
+app.post("/api/notes",async(req,res,next)=>{try{const text=typeof req.body.text==="string"?req.body.text.trim():"";if(!text)return res.status(400).json({error:"Note text is required."});res.status(201).json(await Note.create({text}));}catch(e){next(e);}});
+app.put("/api/notes/:id",async(req,res,next)=>{try{const text=typeof req.body.text==="string"?req.body.text.trim():"";if(!text)return res.status(400).json({error:"Note text is required."});const note=await Note.findByIdAndUpdate(req.params.id,{text},{new:true,runValidators:true});if(!note)return res.status(404).json({error:"Note not found."});res.json(note);}catch(e){next(e);}});
+app.delete("/api/notes/:id",async(req,res,next)=>{try{const note=await Note.findByIdAndDelete(req.params.id);if(!note)return res.status(404).json({error:"Note not found."});res.json({message:"Note deleted."});}catch(e){next(e);}});
+app.use((error,req,res,next)=>{console.error(error.message);res.status(500).json({error:"Server error."});});
+const PORT=process.env.PORT||3000;
+mongoose.connect(process.env.MONGO_URI).then(()=>{console.log("MongoDB connected");app.listen(PORT,()=>console.log("Server running on port "+PORT));}).catch(error=>{console.error("MongoDB connection failed:",error.message);process.exit(1);});
