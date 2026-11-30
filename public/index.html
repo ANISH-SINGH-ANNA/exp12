@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MERN Notes</title><style>body{font-family:Arial,sans-serif;text-align:center;margin:20px}.box{max-width:520px;margin:0 auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px}form{display:flex;gap:8px}input{flex:1;min-width:0;padding:9px}button{padding:8px 12px;margin-left:5px;cursor:pointer}ul{list-style:none;padding:0}li{background:#f2f2f2;color:#172033;margin:8px 0;padding:10px}.message{color:#475569}</style></head>
+<body><div id="root"></div><script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script><script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script><script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<script type="text/babel">
+function App(){const[notes,setNotes]=React.useState([]),[text,setText]=React.useState(""),[editId,setEditId]=React.useState(null),[message,setMessage]=React.useState("");
+async function loadNotes(){const r=await fetch("/api/notes");if(!r.ok)throw new Error("Could not load notes");setNotes(await r.json());}
+React.useEffect(()=>{loadNotes().catch(e=>setMessage(e.message));},[]);
+async function saveNote(e){e.preventDefault();if(!text.trim())return;const editing=editId!==null,url=editing?"/api/notes/"+editId:"/api/notes";const r=await fetch(url,{method:editing?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});if(!r.ok){const error=await r.json();setMessage(error.error||"Unable to save note");return;}setText("");setEditId(null);setMessage("");await loadNotes();}
+function editNote(note){setText(note.text);setEditId(note._id);}
+async function deleteNote(id){const r=await fetch("/api/notes/"+id,{method:"DELETE"});if(r.ok)await loadNotes();}
+return <main className="box"><h1>MERN Notes</h1><form onSubmit={saveNote}><input value={text} onChange={e=>setText(e.target.value)} placeholder="Write a note" maxLength="500"/><button>{editId===null?"Add":"Update"}</button></form><p className="message" role="status">{message}</p><ul>{notes.map(note=><li key={note._id}>{note.text}<button onClick={()=>editNote(note)}>Edit</button><button onClick={()=>deleteNote(note._id)}>Delete</button></li>)}</ul>{notes.length===0&&<p>No notes yet.</p>}</main>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script></body></html>
